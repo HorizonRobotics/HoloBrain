@@ -1,0 +1,1391 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HoloBrain Data Visualizer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f5f8;
+      --panel: #ffffff;
+      --text: #1f2933;
+      --muted: #667085;
+      --line: #d8dee8;
+      --accent: #1769aa;
+      --accent-dark: #0f4f82;
+      --danger: #b42318;
+      --shadow: 0 10px 28px rgba(31, 41, 51, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 16px 24px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: 0 2px 14px rgba(31, 41, 51, 0.04);
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns:
+        minmax(260px, 2.2fr)
+        minmax(132px, 0.9fr)
+        minmax(120px, 0.8fr)
+        minmax(120px, 0.8fr)
+        minmax(120px, 0.8fr)
+        minmax(136px, 0.7fr)
+        minmax(144px, 0.8fr)
+        minmax(104px, 0.5fr);
+      gap: 12px;
+      align-items: end;
+    }
+    .episode-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .metadata-actions { display: flex; gap: 8px; }
+    .metadata-actions button { width: auto; }
+    .episode-actions {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(60px, 1fr));
+      gap: 8px;
+      width: 304px;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    select, input, button, textarea {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+    }
+    select, input, button {
+      height: 38px;
+      padding: 0 10px;
+    }
+    .checkbox-label {
+      align-content: end;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 8px;
+      min-height: 56px;
+    }
+    .checkbox-label input {
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      align-self: center;
+    }
+    textarea {
+      height: 72px;
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.35;
+      padding: 8px 10px;
+      resize: vertical;
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--accent);
+      outline: 2px solid rgba(23, 105, 170, 0.15);
+    }
+    button {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: var(--accent-dark);
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+      gap: 20px;
+      padding: 20px 24px 24px;
+    }
+    section {
+      min-width: 0;
+    }
+    .visual-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      gap: 14px;
+    }
+    .visual-row:has(#mobilePanel:not([hidden])) {
+      grid-template-columns: minmax(280px, 0.65fr) minmax(0, 1.35fr);
+    }
+    .image-column { min-width: 0; }
+    #mobilePanel { margin-top: 0; }
+    .frame-wrap {
+      width: 100%;
+      min-height: 520px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #202938;
+      background: #111827;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .reference-images {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .reference-images:empty { display: none; }
+    .reference-images img {
+      width: 160px;
+      max-height: 160px;
+      object-fit: contain;
+      background: #111;
+    }
+    #frame {
+      max-width: 100%;
+      max-height: calc(100vh - 210px);
+      display: block;
+    }
+    .timeline {
+      display: grid;
+      grid-template-columns: 104px minmax(0, 1fr) 96px;
+      gap: 12px;
+      align-items: center;
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 6px 18px rgba(31, 41, 51, 0.05);
+    }
+    .joint-plot {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 6px 18px rgba(31, 41, 51, 0.05);
+      overflow: hidden;
+    }
+    #segments { grid-column: 2; margin: 0 8px; }
+    .segment-row {
+      position: relative;
+      display: flex;
+      height: 10px;
+      margin: 5px 0;
+      background: #e5e7eb;
+    }
+    .segment-row::before {
+      content: attr(data-label);
+      position: absolute;
+      right: calc(100% + 12px);
+      font-size: 11px;
+      line-height: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .segment-row span { background: #2563eb; }
+    .segment-row span:nth-child(even) { background: #f97316; }
+    .joint-plot-title {
+      padding: 10px 12px;
+      border-bottom: 1px solid #edf0f4;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    #jointPlot {
+      width: 100%;
+      height: 260px;
+      display: block;
+    }
+    #mobilePlot, #mobileHeightPlot { width: 100%; display: block; }
+    #mobilePlot { height: 340px; }
+    #mobileHeightPlot { height: 130px; border-top: 1px solid #edf0f4; }
+    .mobile-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 8px 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .axis, .zero-line {
+      stroke: #aab3c2;
+      stroke-width: 1;
+    }
+    .grid-line {
+      stroke: #edf0f4;
+      stroke-width: 1;
+    }
+    .joint-label {
+      fill: var(--muted);
+      font-size: 11px;
+    }
+    .legend-label {
+      fill: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .empty-plot {
+      fill: var(--muted);
+      font-size: 13px;
+    }
+    input[type="range"] {
+      width: 100%;
+      padding: 0;
+    }
+    aside {
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+    .meta-title {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: minmax(0, 1fr) 108px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .meta-title h2 {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.3;
+    }
+    .meta {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 14px;
+      min-width: 0;
+      box-shadow: var(--shadow);
+    }
+    .meta dt {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      margin: 0 0 5px;
+    }
+    .meta dd {
+      margin: 0 0 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #edf0f4;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+    .meta dd:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+    .text-panel dd { max-height: 220px; overflow-y: auto; }
+    .supervision-status {
+      display: inline-block;
+      padding: 5px 9px;
+      margin: 10px 0;
+      border-radius: 6px;
+      background: #edf0f4;
+      font-size: 12px;
+    }
+    .supervision-status.active { background: #dcfce7; color: #166534; }
+    details { margin-top: 12px; }
+    summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 320px;
+      overflow-y: auto;
+      background: #f5f7fa;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    #error {
+      color: var(--danger);
+      min-height: 20px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .secondary-button {
+      color: var(--accent);
+      background: var(--panel);
+    }
+    .secondary-button:hover:not(:disabled) { background: #edf5fc; }
+    #copyMeta { min-width: 108px; }
+    #copyMeta.copied {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #166534;
+    }
+    body:has(dialog[open]) { overflow: hidden; }
+    #metadataDialog {
+      width: min(640px, calc(100vw - 32px));
+      max-height: calc(100dvh - 32px);
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--text);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.25);
+    }
+    #metadataDialog[open] { display: flex; flex-direction: column; }
+    #metadataDialog::backdrop { background: rgba(17, 24, 39, 0.45); }
+    .dialog-heading, .dialog-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      flex-shrink: 0;
+    }
+    .dialog-heading { border-bottom: 1px solid var(--line); }
+    .dialog-heading h2 { margin: 0; font-size: 18px; }
+    .dialog-heading button, .dialog-actions button {
+      width: auto;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .dialog-body { padding: 0 20px 20px; overflow-y: auto; min-height: 0; }
+    .dialog-actions { border-top: 1px solid var(--line); justify-content: flex-end; }
+    #metadataJson { height: 160px; max-height: 35dvh; font-family: monospace; }
+    #metadataError { color: var(--danger); font-size: 13px; overflow-wrap: anywhere; }
+    #metadataError:empty { display: none; }
+    @media (max-width: 1200px) {
+      .visual-row:has(#mobilePanel:not([hidden])) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 1300px) {
+      .controls {
+        grid-template-columns:
+          minmax(260px, 1.6fr)
+          minmax(132px, 1fr)
+          minmax(120px, 1fr);
+      }
+    }
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+      .frame-wrap {
+        min-height: 360px;
+      }
+    }
+    @media (max-width: 640px) {
+      header {
+        padding: 14px;
+      }
+      .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .controls > label:first-child { grid-column: 1 / -1; }
+      .timeline { grid-template-columns: 70px minmax(0, 1fr) 68px; }
+      .episode-actions, .metadata-actions { width: 100%; }
+      .metadata-actions button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HoloBrain Data Visualizer</h1>
+    <div class="controls">
+      <label>Dataset
+        <select id="dataset">
+          __DATASET_OPTIONS__
+        </select>
+      </label>
+      <label>Mode
+        <select id="mode">
+          <option value="training">training</option>
+          <option value="validation">validation</option>
+        </select>
+      </label>
+      <label>Episode ID
+        <input id="episode" type="number" min="0" value="0">
+      </label>
+      <label>Vis Interval
+        <input id="visInterval" type="number" min="1" value="1">
+      </label>
+      <label>Highlight Joint Indices
+        <input id="highlightJointIndices" type="text" value="6,13">
+      </label>
+      <label class="checkbox-label">
+        <input id="projectPredRobotState" type="checkbox">
+        <span>Future Trajectory</span>
+      </label>
+      <label class="checkbox-label">
+        <input id="projectMobileTraj" type="checkbox" disabled>
+        <span>投影 Mobile轨迹</span>
+      </label>
+      <button id="load" type="button">Load</button>
+    </div>
+    <div class="episode-toolbar">
+      <div class="episode-actions">
+        <button class="episode-jump" data-delta="-10">-10 Ep</button>
+        <button class="episode-jump" data-delta="-1">Prev</button>
+        <button class="episode-jump" data-delta="1">Next</button>
+        <button class="episode-jump" data-delta="10">+10 Ep</button>
+      </div>
+      <div class="metadata-actions">
+        <button id="copyMeta" class="secondary-button" type="button" disabled>Copy JSON</button>
+        <button id="openMetadata" class="secondary-button" type="button" aria-haspopup="dialog">Metadata / JSON 定位</button>
+      </div>
+    </div>
+    <div id="error"></div>
+  </header>
+  <main>
+    <section>
+      <div class="visual-row">
+        <div class="joint-plot" id="mobilePanel" hidden>
+          <div class="joint-plot-title">Mobile trajectory · future ego in current ego</div>
+          <div class="mobile-legend">
+            <span>+ Ego origin</span>
+            <span style="color: #067647">● Start</span>
+            <span style="color: #b42318">■ End</span>
+            <span>→ Heading · hover for sample step and pose</span>
+            <span id="mobileValidity"></span>
+          </div>
+          <svg id="mobilePlot" role="img" aria-label="Mobile trajectory XY in metres, ego frame"></svg>
+          <svg id="mobileHeightPlot" role="img" aria-label="Mobile ego Z position in metres by sample step"></svg>
+        </div>
+        <div class="image-column">
+          <div class="frame-wrap">
+            <img id="frame" alt="Episode frame">
+          </div>
+          <div id="referenceImages" class="reference-images" aria-label="Reference images"></div>
+        </div>
+      </div>
+      <div class="timeline">
+        <button id="play" disabled>Play</button>
+        <input id="seek" type="range" min="0" max="0" value="0" disabled>
+        <span id="position">0 / 0</span>
+        <div id="segments" hidden></div>
+      </div>
+      <div class="joint-plot" id="jointPanel">
+        <div class="joint-plot-title">Joint State</div>
+        <svg id="jointPlot" role="img" aria-label="Joint angle curves"></svg>
+      </div>
+    </section>
+    <aside>
+      <div class="meta text-panel">
+        <div class="meta-title">
+          <h2>文本标注</h2>
+          <button id="resample" type="button" disabled
+                  title="重新读取并渲染当前帧，触发数据集的随机采样">刷新当前帧数据</button>
+        </div>
+        <div id="supervisionStatus" class="supervision-status">尚未加载</div>
+        <dl>
+          <dt>Instruction</dt><dd id="instruction"></dd>
+          <dt id="subtaskLabel">Subtask</dt><dd id="subtask"></dd>
+          <dt>Question</dt><dd id="question"></dd>
+          <dt>Answer（标注）</dt><dd id="answer"></dd>
+        </dl>
+        <details>
+          <summary>原始 LMDB</summary>
+          <pre id="annotations"></pre>
+        </details>
+        <details>
+          <summary>训练 Prompt（当前采样）</summary>
+          <label class="checkbox-label"><input id="rawPrompt" type="checkbox">原始 Token</label>
+          <pre id="prompt"></pre>
+        </details>
+      </div>
+    </aside>
+  </main>
+  <dialog id="metadataDialog" aria-labelledby="metadataTitle">
+    <div class="dialog-heading">
+      <h2 id="metadataTitle">Metadata / JSON 定位</h2>
+      <form method="dialog"><button id="closeMetadata" class="secondary-button" autofocus>关闭</button></form>
+    </div>
+    <div class="dialog-body">
+      <dl class="meta">
+        <dt>UUID</dt><dd id="uuid">尚未加载样本</dd>
+        <dt>Step ID</dt><dd id="step">-</dd>
+        <dt>Source step index · 0-based</dt><dd id="sourceStep">-</dd>
+      </dl>
+      <label>Load From JSON · 粘贴定位
+        <textarea id="metadataJson" placeholder="粘贴 Copy JSON 的内容" spellcheck="false"></textarea>
+      </label>
+      <p id="metadataError" role="alert"></p>
+    </div>
+    <div class="dialog-actions">
+      <button id="loadMeta" type="button">跳转到该帧</button>
+    </div>
+  </dialog>
+  <script>
+    const datasetEl = document.getElementById("dataset");
+    const modeEl = document.getElementById("mode");
+    const episodeEl = document.getElementById("episode");
+    const visIntervalEl = document.getElementById("visInterval");
+    const highlightJointIndicesEl = document.getElementById(
+      "highlightJointIndices"
+    );
+    const projectPredRobotStateEl = document.getElementById(
+      "projectPredRobotState"
+    );
+    const projectMobileTrajEl = document.getElementById("projectMobileTraj");
+    const loadEl = document.getElementById("load");
+    const copyMetaEl = document.getElementById("copyMeta");
+    let copyFeedbackTimer = null;
+    const openMetadataEl = document.getElementById("openMetadata");
+    const metadataDialogEl = document.getElementById("metadataDialog");
+    const metadataErrorEl = document.getElementById("metadataError");
+    const metadataJsonEl = document.getElementById("metadataJson");
+    const loadMetaEl = document.getElementById("loadMeta");
+    const jumpEls = Array.from(document.querySelectorAll(".episode-jump"));
+    const playEl = document.getElementById("play");
+    const seekEl = document.getElementById("seek");
+    const segmentsEl = document.getElementById("segments");
+    const positionEl = document.getElementById("position");
+    const frameEl = document.getElementById("frame");
+    const jointPlotEl = document.getElementById("jointPlot");
+    const mobilePanelEl = document.getElementById("mobilePanel");
+    const mobilePlotEl = document.getElementById("mobilePlot");
+    const mobileHeightPlotEl = document.getElementById("mobileHeightPlot");
+    const mobileValidityEl = document.getElementById("mobileValidity");
+    const errorEl = document.getElementById("error");
+    const resampleEl = document.getElementById("resample");
+    const rawPromptEl = document.getElementById("rawPrompt");
+    let currentPayload = null;
+    const metaEls = {
+      uuid: document.getElementById("uuid"),
+      instruction: document.getElementById("instruction"),
+      subtask: document.getElementById("subtask"),
+      step: document.getElementById("step"),
+    };
+
+    let episode = null;
+    let playing = false;
+    let loading = false;
+    let timer = null;
+    let loadingTimer = null;
+    let loadingStartMs = 0;
+    let datasets = __INITIAL_DATASETS__;
+    let frameRequestId = 0;
+    let currentDataIndex = null;
+    const plotColors = [
+      "#1769aa", "#b42318", "#067647", "#b54708",
+      "#7a5af8", "#0086c9", "#c11574", "#4e5ba6"
+    ];
+    function hasDatasetOptions() {
+      return datasetEl.options.length > 0 && datasetEl.value !== "";
+    }
+
+    function setLoading(nextLoading) {
+      loading = nextLoading;
+      loadEl.disabled = loading || !hasDatasetOptions();
+      copyMetaEl.disabled = loading || currentPayload === null;
+      loadMetaEl.disabled = loading || !hasDatasetOptions();
+      openMetadataEl.disabled = loading;
+      datasetEl.disabled = loading;
+      modeEl.disabled = loading;
+      episodeEl.disabled = loading;
+      visIntervalEl.disabled = loading;
+      highlightJointIndicesEl.disabled = loading || currentPayload?.has_robot_state === false;
+      projectPredRobotStateEl.disabled = loading || currentPayload?.has_robot_state === false;
+      updateMobileProjectionControl();
+      resampleEl.disabled = loading || currentPayload === null;
+      for (const button of jumpEls) {
+        button.disabled = loading;
+      }
+      if (loading) {
+        loadingStartMs = Date.now();
+        updateLoadingText();
+        if (loadingTimer !== null) {
+          clearInterval(loadingTimer);
+        }
+        loadingTimer = setInterval(updateLoadingText, 1000);
+      } else {
+        if (loadingTimer !== null) {
+          clearInterval(loadingTimer);
+          loadingTimer = null;
+        }
+        loadEl.textContent = "Load";
+      }
+    }
+
+    function updateMobileProjectionControl() {
+      projectMobileTrajEl.disabled = loading || !currentPayload?.mobile_traj?.positions?.length;
+    }
+
+    function updateLoadingText() {
+      const seconds = Math.max(
+        0,
+        Math.floor((Date.now() - loadingStartMs) / 1000)
+      );
+      loadEl.textContent = `Loading ${seconds}s`;
+    }
+
+    function setError(message) {
+      errorEl.textContent = message || "";
+    }
+
+    async function copyText(value) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(value);
+        return;
+      }
+      const textarea = document.createElement("textarea");
+      textarea.value = value;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+      const copied = document.execCommand("copy");
+      document.body.removeChild(textarea);
+      if (!copied) throw new Error("Clipboard copy was rejected.");
+    }
+
+    function headerText(response, name) {
+      const value = response.headers.get(name);
+      return value === null ? "" : decodeURIComponent(value);
+    }
+
+    async function getJson(url) {
+      const response = await fetch(url);
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || response.statusText);
+      }
+      return payload;
+    }
+
+    function selectedHighlightJointIndices() {
+      return highlightJointIndicesEl.value
+        .split(",")
+        .map((value) => value.trim())
+        .filter((value) => value !== "")
+        .join(",");
+    }
+
+    async function loadDatasets() {
+      const payload = await getJson("/api/datasets");
+      renderDatasets(payload.datasets || []);
+    }
+
+    function renderDatasets(nextDatasets) {
+      const selectedValue = datasetEl.value;
+      datasets = nextDatasets;
+      if (datasets.length === 0 && hasDatasetOptions()) {
+        loadEl.disabled = loading || !hasDatasetOptions();
+        return;
+      }
+      datasetEl.innerHTML = "";
+      for (const item of datasets) {
+        const option = document.createElement("option");
+        option.value = item.id;
+        option.textContent = datasetLabel(item);
+        datasetEl.appendChild(option);
+      }
+      if (
+        selectedValue &&
+        Array.from(datasetEl.options).some(
+          (option) => option.value === selectedValue
+        )
+      ) {
+        datasetEl.value = selectedValue;
+      }
+      loadEl.disabled = loading || !hasDatasetOptions();
+      if (!hasDatasetOptions()) {
+        setError("No datasets available.");
+      } else if (!loading) {
+        setError("");
+      }
+    }
+
+    function datasetLabel(item) {
+      const loadedModes = item.loaded_modes || [];
+      const loadedText = loadedModes.length === 0
+        ? "not loaded"
+        : `loaded: ${loadedModes.join("/")}`;
+      return `${item.name} (${loadedText})`;
+    }
+
+    function selectedDatasetInfo() {
+      const datasetId = Number(datasetEl.value);
+      return datasets.find((item) => item.id === datasetId);
+    }
+
+    function datasetByName(datasetName) {
+      return datasets.find((item) => item.name === datasetName);
+    }
+
+    function selectedDatasetName(datasetId) {
+      const dataset = selectedDatasetInfo();
+      if (dataset) return dataset.name;
+      const selectedOption = datasetEl.selectedOptions[0];
+      if (!selectedOption) return `#${datasetId}`;
+      return selectedOption.textContent.replace(/\s+\(.+\)$/, "");
+    }
+
+    function updateSelectedDatasetLabel(dataset) {
+      const option = datasetEl.querySelector(
+        `option[value="${dataset.dataset_id}"]`
+      );
+      if (!option) return;
+      option.textContent =
+        `${dataset.dataset_name} (${dataset.mode}: ` +
+        `${dataset.num_episodes} episodes)`;
+    }
+
+    function clampEpisodeId(value) {
+      let next = Math.max(0, value);
+      if (
+        episode &&
+        episode.dataset_id === Number(datasetEl.value) &&
+        episode.mode === modeEl.value
+      ) {
+        next = Math.min(next, Math.max(0, episode.num_episodes - 1));
+      }
+      return next;
+    }
+
+    function stopPlayback() {
+      playing = false;
+      playEl.textContent = "Play";
+      frameRequestId += 1;
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
+
+    function updatePosition() {
+      const total = episode ? episode.num_frames : 0;
+      const current = total ? Number(seekEl.value) + 1 : 0;
+      positionEl.textContent = `${current} / ${total}`;
+    }
+
+    function plotPoint(step, angle, bounds, width, height, pad) {
+      const xSpan = Math.max(1, bounds.maxStep - bounds.minStep);
+      const ySpan = Math.max(1e-9, bounds.maxAngle - bounds.minAngle);
+      return [
+        pad.left + ((step - bounds.minStep) / xSpan) *
+          (width - pad.left - pad.right),
+        pad.top + ((bounds.maxAngle - angle) / ySpan) *
+          (height - pad.top - pad.bottom),
+      ];
+    }
+
+    function jointSeries(joints) {
+      for (const joint of joints) {
+        joint.color = plotColors[joint.index % plotColors.length];
+        for (const kind of ["hist", "pred"]) {
+          if (!joint[kind]) continue;
+          joint[kind].series = {
+            name: `j${joint.index} ${kind}`,
+            jointIndex: joint.index,
+            color: joint.color,
+            kind,
+            steps: joint[kind].steps,
+            angles: joint[kind].angles,
+          };
+        }
+      }
+      return joints.flatMap((joint) => [
+        joint.hist?.series,
+        joint.pred?.series,
+      ]).filter(Boolean);
+    }
+
+    function renderJointPlot(payload) {
+      const width = Math.max(360, jointPlotEl.clientWidth || 720);
+      const joints = payload.joints || [];
+      const height = 300;
+      const legendRows = Math.ceil(Math.max(1, joints.length) / 2);
+      const legendHeight = 28 + legendRows * 20;
+      const pad = {
+        left: 52,
+        right: 18,
+        top: legendHeight + 12,
+        bottom: 34,
+      };
+      const series = jointSeries(joints);
+      jointPlotEl.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      if (series.length === 0) {
+        jointPlotEl.innerHTML =
+          `<text class="empty-plot" x="${width / 2}" y="${height / 2}" ` +
+          `text-anchor="middle">No joint state</text>`;
+        return;
+      }
+
+      const steps = series.flatMap((item) => item.steps);
+      const angles = series.flatMap((item) => item.angles);
+      const bounds = {
+        minStep: Math.min(...steps),
+        maxStep: Math.max(...steps),
+        minAngle: Math.min(...angles),
+        maxAngle: Math.max(...angles),
+      };
+      if (bounds.minAngle === bounds.maxAngle) {
+        bounds.minAngle -= 1;
+        bounds.maxAngle += 1;
+      }
+
+      const left = pad.left;
+      const right = width - pad.right;
+      const top = pad.top;
+      const bottom = height - pad.bottom;
+      let html = "";
+      html += `<text class="joint-label" x="${left}" y="18">` +
+        `hist: + marker, pred: line</text>`;
+      joints.forEach((joint, index) => {
+        const colWidth = Math.max(150, (right - left) / 2);
+        const x = left + (index % 2) * colWidth;
+        const y = 42 + Math.floor(index / 2) * 20;
+        html += `<line x1="${x}" y1="${y - 5}" x2="${x + 22}" ` +
+          `y2="${y - 5}" stroke="${joint.color}" stroke-width="2"></line>`;
+        html += `<line x1="${x + 8}" y1="${y - 5}" x2="${x + 14}" ` +
+          `y2="${y - 5}" stroke="${joint.color}" stroke-width="2"></line>`;
+        html += `<line x1="${x + 11}" y1="${y - 8}" x2="${x + 11}" ` +
+          `y2="${y - 2}" stroke="${joint.color}" stroke-width="2"></line>`;
+        html += `<text class="legend-label" x="${x + 30}" y="${y}">` +
+          `joint ${joint.index}</text>`;
+      });
+      for (let i = 0; i <= 4; i += 1) {
+        const y = top + ((bottom - top) * i) / 4;
+        html += `<line class="grid-line" x1="${left}" y1="${y}" ` +
+          `x2="${right}" y2="${y}"></line>`;
+      }
+      html += `<line class="axis" x1="${left}" y1="${bottom}" ` +
+        `x2="${right}" y2="${bottom}"></line>`;
+      html += `<line class="axis" x1="${left}" y1="${top}" ` +
+        `x2="${left}" y2="${bottom}"></line>`;
+      if (bounds.minStep <= 0 && bounds.maxStep >= 0) {
+        const [x0] = plotPoint(0, bounds.minAngle, bounds, width, height, pad);
+        html += `<line class="zero-line" x1="${x0}" y1="${top}" ` +
+          `x2="${x0}" y2="${bottom}"></line>`;
+        html += `<text class="joint-label" x="${x0 + 4}" ` +
+          `y="${bottom + 18}">0</text>`;
+      }
+      html += `<text class="joint-label" x="${left}" y="${bottom + 18}">` +
+        `${bounds.minStep}</text>`;
+      html += `<text class="joint-label" x="${right}" y="${bottom + 18}" ` +
+        `text-anchor="end">${bounds.maxStep}</text>`;
+      html += `<text class="joint-label" x="8" y="${top + 4}">` +
+        `${bounds.maxAngle.toFixed(3)}</text>`;
+      html += `<text class="joint-label" x="8" y="${bottom}">` +
+        `${bounds.minAngle.toFixed(3)}</text>`;
+
+      series.forEach((item, index) => {
+        const points = item.steps.map((step, idx) => {
+          const [x, y] = plotPoint(
+            step, item.angles[idx], bounds, width, height, pad
+          );
+          return {x, y};
+        });
+        if (item.kind === "pred") {
+          html += `<polyline points="${points.map((point) =>
+            `${point.x.toFixed(2)},${point.y.toFixed(2)}`
+          ).join(" ")}" fill="none" stroke="${item.color}" ` +
+            `stroke-width="2"></polyline>`;
+          return;
+        }
+        points.forEach((point) => {
+          html += `<line x1="${(point.x - 4).toFixed(2)}" ` +
+            `y1="${point.y.toFixed(2)}" ` +
+            `x2="${(point.x + 4).toFixed(2)}" ` +
+            `y2="${point.y.toFixed(2)}" stroke="${item.color}" ` +
+            `stroke-width="2"></line>`;
+          html += `<line x1="${point.x.toFixed(2)}" ` +
+            `y1="${(point.y - 4).toFixed(2)}" ` +
+            `x2="${point.x.toFixed(2)}" ` +
+            `y2="${(point.y + 4).toFixed(2)}" stroke="${item.color}" ` +
+            `stroke-width="2"></line>`;
+        });
+      });
+      jointPlotEl.innerHTML = html;
+    }
+
+    function renderMobilePlot(trajectory) {
+      mobilePlotEl.replaceChildren();
+      mobileHeightPlotEl.replaceChildren();
+      mobileValidityEl.textContent = "";
+      mobilePanelEl.hidden = !trajectory?.positions?.length;
+      if (mobilePanelEl.hidden) return;
+
+      const samples = trajectory.positions.map((position, index) => {
+        if (trajectory.valid_mask?.[index] === false ||
+            position.length !== 3 || !position.every(Number.isFinite)) return null;
+        return {
+          position,
+          step: Number.isFinite(trajectory.steps?.[index]) ? trajectory.steps[index] : index,
+          yaw: trajectory.yaw?.[index],
+        };
+      });
+      const valid = samples.filter(Boolean);
+      const width = Math.max(300, mobilePlotEl.clientWidth || 720);
+      const height = 340;
+      mobilePlotEl.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      mobileHeightPlotEl.setAttribute("viewBox", `0 0 ${width} 130`);
+      mobileValidityEl.textContent = `${valid.length} / ${samples.length} valid samples`;
+      if (!valid.length) {
+        mobilePlotEl.innerHTML = `<text class="empty-plot" x="${width / 2}" ` +
+          `y="${height / 2}" text-anchor="middle">No valid mobile samples</text>`;
+        return;
+      }
+
+      const minX = Math.min(0, ...valid.map((s) => s.position[0]));
+      const maxX = Math.max(0, ...valid.map((s) => s.position[0]));
+      const minY = Math.min(0, ...valid.map((s) => s.position[1]));
+      const maxY = Math.max(0, ...valid.map((s) => s.position[1]));
+      const left = 64, right = width - 32, top = 28, bottom = height - 44;
+      const scale = Math.min(
+        (right - left) / Math.max(0.1, (maxX - minX) * 1.2),
+        (bottom - top) / Math.max(0.1, (maxY - minY) * 1.2)
+      );
+      const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
+      const xy = ([x, y]) => [
+        (left + right) / 2 + (x - centerX) * scale,
+        (top + bottom) / 2 - (y - centerY) * scale,
+      ];
+      const pointTitle = (sample) => `Sample step ${sample.step}: ` +
+        `ego xyz = (${sample.position.map((v) => v.toFixed(4)).join(", ")}) m` +
+        (Number.isFinite(sample.yaw) ? `; yaw = ${sample.yaw.toFixed(4)} rad` : "; yaw unavailable");
+      // Break paths at invalid samples, including any gaps before padded tails.
+      const pathFor = (project) => {
+        let connected = false;
+        return samples.map((sample) => {
+          if (!sample) { connected = false; return ""; }
+          const point = project(sample);
+          const command = `${connected ? "L" : "M"}${point.join(",")}`;
+          connected = true;
+          return command;
+        }).join(" ");
+      };
+
+      let html = `<defs><marker id="mobileHeading" viewBox="0 0 6 6" ` +
+        `refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">` +
+        `<path d="M0,0 L6,3 L0,6" fill="#1769aa"></path></marker></defs>`;
+      for (let i = 0; i <= 4; i += 1) {
+        const x = left + (right - left) * i / 4;
+        const y = top + (bottom - top) * i / 4;
+        const xValue = centerX + (x - (left + right) / 2) / scale;
+        const yValue = centerY - (y - (top + bottom) / 2) / scale;
+        html += `<line class="grid-line" x1="${x}" x2="${x}" y1="${top}" y2="${bottom}"></line>` +
+          `<line class="grid-line" x1="${left}" x2="${right}" y1="${y}" y2="${y}"></line>` +
+          `<text class="joint-label" x="${x}" y="${bottom + 16}" text-anchor="middle">${xValue.toFixed(2)}</text>` +
+          `<text class="joint-label" x="${left - 8}" y="${y + 4}" text-anchor="end">${yValue.toFixed(2)}</text>`;
+      }
+      html += `<text class="joint-label" x="${right}" y="${height - 6}" text-anchor="end">Ego X (m)</text>` +
+        `<text class="joint-label" x="${left}" y="16">Ego Y (m) · equal XY scale</text>` +
+        `<path d="${pathFor((s) => xy(s.position))}" fill="none" stroke="#1769aa" stroke-width="2"></path>`;
+      const arrowStride = Math.max(1, Math.ceil(valid.length / 12));
+      valid.forEach((sample, index) => {
+        const [x, y] = xy(sample.position);
+        if (Number.isFinite(sample.yaw) && (index % arrowStride === 0 || index === valid.length - 1)) {
+          html += `<line x1="${x}" y1="${y}" x2="${x + 16 * Math.cos(sample.yaw)}" ` +
+            `y2="${y - 16 * Math.sin(sample.yaw)}" stroke="#1769aa" ` +
+            `marker-end="url(#mobileHeading)"><title>${pointTitle(sample)}</title></line>`;
+        }
+        html += `<circle cx="${x}" cy="${y}" r="3" fill="#1769aa">` +
+          `<title>${pointTitle(sample)}</title></circle>`;
+      });
+      const [startX, startY] = xy(valid[0].position);
+      const [endX, endY] = xy(valid[valid.length - 1].position);
+      const [originX, originY] = xy([0, 0]);
+      html += `<circle cx="${startX}" cy="${startY}" r="7" fill="none" stroke="#067647" stroke-width="2">` +
+        `<title>Start · ${pointTitle(valid[0])}</title></circle>` +
+        `<rect x="${endX - 4}" y="${endY - 4}" width="8" height="8" fill="#b42318">` +
+        `<title>End · ${pointTitle(valid[valid.length - 1])}</title></rect>` +
+        `<path d="M${originX - 5},${originY} h10 M${originX},${originY - 5} v10" stroke="#1f2933" stroke-width="2">` +
+        `<title>Ego origin (0, 0, 0)</title></path>`;
+      mobilePlotEl.innerHTML = html;
+
+      let minZ = Math.min(0, ...valid.map((s) => s.position[2]));
+      let maxZ = Math.max(0, ...valid.map((s) => s.position[2]));
+      if (minZ === maxZ) { minZ -= 0.01; maxZ += 0.01; }
+      const minStep = valid[0].step, maxStep = valid[valid.length - 1].step;
+      const zPoint = (sample) => [
+        left + (sample.step - minStep) / Math.max(1, maxStep - minStep) * (right - left),
+        24 + (maxZ - sample.position[2]) / (maxZ - minZ) * 70,
+      ];
+      mobileHeightPlotEl.innerHTML =
+        `<text class="joint-label" x="${left}" y="16">Ego Z (m)</text>` +
+        `<text class="joint-label" x="8" y="28">${maxZ.toFixed(3)}</text>` +
+        `<text class="joint-label" x="8" y="96">${minZ.toFixed(3)}</text>` +
+        `<line class="axis" x1="${left}" y1="94" x2="${right}" y2="94"></line>` +
+        `<text class="joint-label" x="${left}" y="114">${minStep}</text>` +
+        `<text class="joint-label" x="${right}" y="114" text-anchor="end">${maxStep} · sample step</text>` +
+        `<path d="${pathFor(zPoint)}" fill="none" stroke="#7a5af8" stroke-width="2"></path>` +
+        valid.map((sample) => {
+          const [x, y] = zPoint(sample);
+          return `<circle cx="${x}" cy="${y}" r="3" fill="#7a5af8"><title>${pointTitle(sample)}</title></circle>`;
+        }).join("");
+    }
+
+    function renderText(payload) {
+      const text = payload.text_supervision;
+      metaEls.instruction.textContent = payload.instruction || "—";
+      document.getElementById("question").textContent = text.question || "—";
+      document.getElementById("answer").textContent = text.answer || "—";
+      const sourceSubtask = payload.annotations.subtask?.subtask;
+      metaEls.subtask.textContent = payload.subtask || sourceSubtask || "—";
+      document.getElementById("subtaskLabel").textContent = text.subtask_as_input
+        ? "Subtask（输入）" : "Subtask（标注）";
+      const status = document.getElementById("supervisionStatus");
+      status.textContent = text.answer_supervised ? "answer_mask=true"
+        : text.answer_mask === null ? "answer_mask=N/A"
+        : text.answer_mask === false ? "answer_mask=false"
+        : "answer_mask=true · empty answer";
+      status.title = `answer_supervised=${text.answer_supervised}`;
+      status.classList.toggle("active", text.answer_supervised);
+      document.getElementById("sourceStep").textContent = payload.source_step_index ?? "未提供";
+      document.getElementById("annotations").textContent = Object.keys(payload.annotations).length
+        ? JSON.stringify(payload.annotations, null, 2) : "无可用标注";
+      document.getElementById("prompt").textContent = rawPromptEl.checked ? text.prompt : text.prompt_display;
+      document.getElementById("jointPanel").hidden = !payload.has_robot_state;
+    }
+
+    function renderSegments(payload, offset) {
+      segmentsEl.replaceChildren();
+      for (const [key, label] of [["subtask", "Subtask"]]) {
+        const annotation = payload.annotations[key];
+        if (!annotation?.segment_ends?.length) continue;
+        const stride = annotation.step_stride * episode.interval;
+        const first = payload.source_step_index - offset * stride;
+        const span = Math.max(1, (episode.num_frames - 1) * stride);
+        const row = document.createElement("div");
+        row.className = "segment-row";
+        row.dataset.label = label;
+        let start = 0;
+        for (const end of annotation.segment_ends) {
+          const left = Math.max(0, Math.min(1, (start - first) / span));
+          const right = Math.max(0, Math.min(1, (end + 1 - first) / span));
+          if (right > left) {
+            const segment = document.createElement("span");
+            segment.style.width = `${(right - left) * 100}%`;
+            segment.title = `${label}: ${start}–${end} (0-based)`;
+            row.appendChild(segment);
+          }
+          start = end + 1;
+        }
+        segmentsEl.appendChild(row);
+      }
+      segmentsEl.hidden = !segmentsEl.children.length;
+    }
+
+    async function showFrame(offset, resample = false, includeSegments = false) {
+      if (!episode) return false;
+      const requestId = ++frameRequestId;
+      const framePath =
+        `${episode.dataset_id}/${episode.episode_id}/${offset}`;
+      const payload = await getJson(
+        `/api/frame_data/${framePath}?mode=${episode.mode}` +
+        `&vis_interval=${episode.interval}` +
+        `&highlight_joint_indices=${
+          encodeURIComponent(selectedHighlightJointIndices())
+        }` +
+        `&project_pred_robot_state=${
+          projectPredRobotStateEl.checked ? "1" : "0"
+        }&project_mobile_traj=${projectMobileTrajEl.checked ? "1" : "0"}` +
+        `&resample=${resample ? "1" : "0"}` +
+        `&include_segments=${includeSegments ? "1" : "0"}`
+      );
+      if (requestId !== frameRequestId) return false;
+      frameEl.src = `data:image/jpeg;base64,${payload.image}`;
+      const referenceImagesEl = document.getElementById("referenceImages");
+      referenceImagesEl.replaceChildren();
+      for (const encoded of (payload.reference_images || [])) {
+        const image = document.createElement("img");
+        image.src = `data:image/jpeg;base64,${encoded}`;
+        image.alt = "Reference image";
+        referenceImagesEl.appendChild(image);
+      }
+      metaEls.step.textContent = String(payload.step_id);
+      currentDataIndex = Number(payload.data_index);
+      copyMetaEl.disabled = false;
+      metaEls.uuid.textContent = payload.uuid;
+      currentPayload = payload;
+      updateMobileProjectionControl();
+      renderText(payload);
+      if (includeSegments) renderSegments(payload, offset);
+      seekEl.value = String(offset);
+      updatePosition();
+      renderJointPlot(payload.joint_state || {joints: []});
+      renderMobilePlot(payload.mobile_traj);
+      return true;
+    }
+
+    async function tick() {
+      if (!playing || !episode) return;
+      const current = Number(seekEl.value);
+      const next = (current + 1) % episode.num_frames;
+      try {
+        const frameApplied = await showFrame(next);
+        if (!playing || !frameApplied) return;
+        timer = setTimeout(tick, 1000 / episode.fps);
+      } catch (err) {
+        stopPlayback();
+        setError(err.message);
+      }
+    }
+
+    async function loadEpisode(episodeId, frameOffset = 0) {
+      stopPlayback();
+      currentPayload = null;
+      renderMobilePlot(null);
+      segmentsEl.replaceChildren();
+      segmentsEl.hidden = true;
+      setLoading(true);
+      try {
+        const datasetId = Number(datasetEl.value);
+        if (!Number.isInteger(datasetId)) {
+          throw new Error("Select a dataset.");
+        }
+        const mode = modeEl.value;
+        episodeId = clampEpisodeId(episodeId);
+        episodeEl.value = String(episodeId);
+        const visInterval = Math.max(1, Number(visIntervalEl.value) || 1);
+        visIntervalEl.value = String(visInterval);
+        const datasetName = selectedDatasetName(datasetId);
+        setError(
+          `Loading ${datasetName} (${mode}). ` +
+          "The first load can take a while."
+        );
+        episode = await getJson(
+          `/api/episodes/${datasetId}/${episodeId}?mode=${mode}` +
+          `&vis_interval=${visInterval}`
+        );
+        updateSelectedDatasetLabel(episode);
+        metaEls.uuid.textContent = episode.uuid;
+        metaEls.step.textContent = String(episode.first_step_id);
+        copyMetaEl.disabled = episode.num_frames === 0;
+        seekEl.max = String(Math.max(0, episode.num_frames - 1));
+        seekEl.value = "0";
+        seekEl.disabled = episode.num_frames === 0;
+        playEl.disabled = episode.num_frames === 0;
+        updatePosition();
+        if (episode.num_frames > 0) {
+          await showFrame(frameOffset, false, true);
+        }
+        if (episode.num_frames > 1 && frameOffset === 0 && currentPayload?.has_robot_state) {
+          playing = true;
+          playEl.textContent = "Pause";
+          timer = setTimeout(tick, 1000 / episode.fps);
+        }
+        setError("");
+        return true;
+      } catch (err) {
+        setError(err.message);
+        return false;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadEl.addEventListener("click", async () => {
+      await loadEpisode(Number(episodeEl.value));
+    });
+
+    function parseMetadataJson() {
+      try {
+        return JSON.parse(metadataJsonEl.value);
+      } catch (err) {
+        throw new Error(`Invalid JSON: ${err.message}`);
+      }
+    }
+
+    function requiredInteger(payload, key) {
+      const value = Number(payload[key]);
+      if (!Number.isInteger(value)) {
+        throw new Error(`${key} must be an integer.`);
+      }
+      return value;
+    }
+
+    async function loadFromMetadataJson() {
+      const payload = parseMetadataJson();
+      const datasetName = String(payload.dataset_name || "");
+      const dataset = datasetByName(datasetName);
+      if (!dataset) {
+        throw new Error(`Dataset not found: ${datasetName}`);
+      }
+      const episodeId = requiredInteger(payload, "episode_id");
+      const dataIndex = requiredInteger(payload, "data_index");
+      const visInterval = Math.max(1, Number(visIntervalEl.value) || 1);
+      const mode = payload.mode || modeEl.value;
+      datasetEl.value = String(dataset.id);
+      modeEl.value = mode;
+      episodeEl.value = String(episodeId);
+      visIntervalEl.value = String(visInterval);
+      const located = await getJson(
+        `/api/frames/${dataset.id}/${episodeId}/locate?mode=${mode}` +
+        `&vis_interval=${visInterval}&data_index=${dataIndex}`
+      );
+      if (!await loadEpisode(episodeId, located.frame_offset)) {
+        throw new Error(errorEl.textContent);
+      }
+    }
+
+    copyMetaEl.addEventListener("click", async () => {
+      if (!episode) return;
+      clearTimeout(copyFeedbackTimer);
+      copyMetaEl.classList.remove("copied");
+      copyMetaEl.textContent = "Copy JSON";
+      const payload = {
+        dataset_name: episode.dataset_name,
+        mode: episode.mode,
+        uuid: metaEls.uuid.textContent,
+        episode_id: episode.episode_id,
+        step_id: metaEls.step.textContent,
+        data_index: currentDataIndex,
+        source_step_index: currentPayload?.source_step_index,
+        instruction: currentPayload?.instruction,
+        subtask: currentPayload?.subtask,
+        text_supervision: currentPayload?.text_supervision,
+      };
+      try {
+        await copyText(JSON.stringify(payload));
+        setError("");
+        copyMetaEl.classList.add("copied");
+        copyMetaEl.textContent = "已复制 ✓";
+        copyFeedbackTimer = setTimeout(() => {
+          copyMetaEl.classList.remove("copied");
+          copyMetaEl.textContent = "Copy JSON";
+        }, 2000);
+      } catch (err) {
+        setError(`Failed to copy metadata: ${err.message}`);
+      }
+    });
+
+    openMetadataEl.addEventListener("click", () => {
+      stopPlayback();
+      metadataErrorEl.textContent = "";
+      metadataDialogEl.showModal();
+    });
+
+    loadMetaEl.addEventListener("click", async () => {
+      loadMetaEl.disabled = true;
+      loadMetaEl.textContent = "定位中…";
+      metadataErrorEl.textContent = "";
+      try {
+        await loadFromMetadataJson();
+        setError("");
+        metadataDialogEl.close();
+      } catch (err) {
+        metadataErrorEl.textContent = err.message;
+      } finally {
+        loadMetaEl.disabled = loading || !hasDatasetOptions();
+        loadMetaEl.textContent = "跳转到该帧";
+      }
+    });
+
+    rawPromptEl.addEventListener("change", () => {
+      if (currentPayload) renderText(currentPayload);
+    });
+    resampleEl.addEventListener("click", async () => {
+      stopPlayback();
+      resampleEl.disabled = true;
+      resampleEl.textContent = "刷新中…";
+      try {
+        await showFrame(Number(seekEl.value), true);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        resampleEl.disabled = false;
+        resampleEl.textContent = "刷新当前帧数据";
+      }
+    });
+
+    for (const button of jumpEls) {
+      button.addEventListener("click", async () => {
+        const delta = Number(button.dataset.delta);
+        const current = Number(episodeEl.value) || 0;
+        await loadEpisode(current + delta);
+      });
+    }
+
+    playEl.addEventListener("click", () => {
+      if (!episode) return;
+      playing = !playing;
+      playEl.textContent = playing ? "Pause" : "Play";
+      if (playing) {
+        timer = setTimeout(tick, 1000 / episode.fps);
+      } else {
+        stopPlayback();
+      }
+    });
+
+    seekEl.addEventListener("input", async () => {
+      stopPlayback();
+      updatePosition();
+    });
+
+    seekEl.addEventListener("change", async () => {
+      setError("");
+      try {
+        await showFrame(Number(seekEl.value));
+      } catch (err) {
+        setError(err.message);
+      }
+    });
+
+    highlightJointIndicesEl.addEventListener("change", async () => {
+      if (!episode) return;
+      setError("");
+      try {
+        await showFrame(Number(seekEl.value));
+      } catch (err) {
+        setError(err.message);
+      }
+    });
+
+    projectPredRobotStateEl.addEventListener("change", async () => {
+      if (!episode) return;
+      setError("");
+      try {
+        await showFrame(Number(seekEl.value));
+      } catch (err) {
+        setError(err.message);
+      }
+    });
+
+    projectMobileTrajEl.addEventListener("change", async () => {
+      if (!episode) return;
+      setError("");
+      try {
+        await showFrame(Number(seekEl.value));
+      } catch (err) {
+        setError(err.message);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (currentPayload) renderMobilePlot(currentPayload.mobile_traj);
+    });
+
+    renderDatasets(datasets);
+    loadDatasets().catch((err) => {
+      setError(`Failed to load datasets: ${err.message}`);
+    });
+  </script>
+</body>
+</html>
