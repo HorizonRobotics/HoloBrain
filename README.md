@@ -29,6 +29,7 @@ pip install -e '.[holobrain]'
 | --- | --- |
 | [Data packing and LMDB schema](projects/data_pack/README.md) | RoboTwin and LIBERO episode input and output format |
 | [HoloBrain-0.5 guide](projects/v0.5/README.md) | Training, weights, evaluation, and visualization |
+| [Model server](projects/deploy/README.md) | Start an HTTP inference server for a real robot |
 | [Contributor instructions](AGENTS.md) | Repository layout and development workflow |
 
 Pretrained weights are available for both

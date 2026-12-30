@@ -303,3 +303,22 @@ def test_published_checkpoint_class_names():
     assert migrate_config(processor_names)["type"] == (
         "holobrain.dataset.horizon_manipulation.transforms:MultiArmKinematics"
     )
+
+
+def test_discrete_tokenizer_in_exported_decoder(public_modules):
+    from holobrain.models.discrete_decoder import (
+        HoloBrain_Discrete_Qwen3_5_VLConfig,
+        HoloBrainDiscreteDecoder,
+    )
+    from holobrain.models.discrete_decoder.utils import as_config
+    from holobrain.utils.holobrain_utils import resolve_config
+
+    recipe = importlib.import_module("config_action_tokenizer")
+    tokenizer = recipe.build_model_cfg(resolve_config(recipe))
+    cfg = HoloBrain_Discrete_Qwen3_5_VLConfig(
+        vlm_pretrain="ckpt/Qwen3.5-2B",
+        decoder=dict(type=HoloBrainDiscreteDecoder, tokenizer=tokenizer),
+    )
+    restored = type(cfg).model_validate_json(cfg.model_dump_json())
+    nested = restored.decoder["tokenizer"]
+    assert as_config(nested).model_dump() == tokenizer.model_dump()

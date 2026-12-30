@@ -42,6 +42,11 @@ def as_config(module_cfg):
     Anything else passes through untouched.
     """
     if isinstance(module_cfg, dict) and "__config_type__" in module_cfg:
+        # DelayInitDictType normalizes the nested tokenizer's class_type to
+        # type when loading the full decoder from model.config.json.
+        if "type" in module_cfg and "class_type" not in module_cfg:
+            module_cfg = module_cfg.copy()
+            module_cfg["class_type"] = module_cfg.pop("type")
         return load_config_class(module_cfg)
     return module_cfg
 
